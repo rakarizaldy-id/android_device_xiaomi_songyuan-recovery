@@ -1,0 +1,22 @@
+From: POCO F9 Ultra YARP Tree <songyuan-yarp@local>
+Subject: [PATCH] partitionmanager: update super partition size after SetupImage
+
+Refresh super partition block size right after SetupImage() so backup and
+restore views display the actual dynamic super partition size.
+
+---
+ partitionmanager.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -3528,6 +3528,7 @@ void TWPartitionManager::SetupSuperPartition() {
+   superPartition->can_be_backed_up_ = true;
+   superPartition->is_present_ = true;
+   superPartition->is_sub_partition_ = false;
+   superPartition->SetupImage();
++  superPartition->UpdateSize(true);
+   OutputPartition(superPartition.get());
+   AddPartition(superPartition.release());
+ }
