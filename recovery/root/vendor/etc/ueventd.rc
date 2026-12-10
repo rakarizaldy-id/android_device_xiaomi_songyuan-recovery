@@ -1,0 +1,49 @@
+firmware_directories /odm/firmware/ /vendor/firmware_mnt/image/ /vendor/firmware/image/
+
+subsystem dma_heap
+    devname uevent_devpath
+    dirname /dev/dma_heap
+
+subsystem mem_buf_vm
+    devname uevent_devpath
+    dirname /dev/mem_buf_vm
+
+/dev/diag                 0660   system     oem_2901
+/dev/ion                  0664   system     system
+/dev/membuf               0664   system     system
+/dev/mem_buf_vm/*         0444   system     system
+/dev/dma_heap/qcom,*      0444   system     system
+/dev/rtc0                 0660   system     system
+
+/dev/0:0:0:49476          0600   system     system
+/dev/0:0:0:4              0600   system     root
+
+/dev/qseecom              0660   system     drmrpc
+/dev/qce                  0660   system     drmrpc
+/dev/smcinvoke            0660   system     drmrpc
+/dev/qsee_ipc_irq_spss    0660   system     drmrpc
+/dev/qti-smmu-proxy       0660   system     system
+/dev/seemplog             0660   system     system
+/dev/pft                  0660   system     drmrpc
+/dev/pta                  0660   system     system
+/dev/spcom                0660   system     system
+/dev/spss_utils           0660   system     system
+/dev/sp_kernel            0660   system     system
+/dev/sp_nvm               0660   system     system
+/dev/sp_ssr               0660   system     system
+/dev/sp_keymaster         0660   system     system
+/dev/sp_keymaster_ssr     0660   system     system
+/dev/sec_nvm_*            0660   system     system
+/dev/cryptoapp            0660   system     system
+/dev/spdaemon_ssr         0660   system     system
+/dev/spu_hal_ssr          0660   system     system
+
+/dev/st54spi_gpio         0660   system     system
+
+/sys/class/qcom-haptics    visense_enabled     0400    system    system
+/sys/class/qcom-haptics    primitive_duration  0600    system    system
+/sys/class/qcom-haptics    swr_play            0640    system    system
+/sys/class/qcom-haptics    v_gain_error        0440    system    audio
+/sys/class/qcom-haptics    i_gain_error        0440    system    audio
+/sys/class/qcom-haptics    lra_frequency_hz    0440    system    audio
+/sys/class/qcom-haptics    lra_f0_cal_in_play  0440    system    audio

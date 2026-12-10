@@ -1,0 +1,52 @@
+on init
+    setprop sys.usb.configfs 1
+    setprop prepdecrypt.setpatch true
+    mkdir /data/vendor 0770 system system
+    mkdir /data/vendor/tzstorage 0770 system system
+    write /sys/module/firmware_class/parameters/path /odm/firmware
+
+on property:ro.crypto.state=encrypted && property:ro.boot.dynamic_partitions=true
+    start recovery.songyuan-crypto-timeout
+
+on property:ro.boot.usbcontroller=*
+    setprop sys.usb.controller ${ro.boot.usbcontroller}
+
+on property:servicemanager.ready=true
+    start vendor.boot-default
+
+on fs
+    wait /dev/block/platform/soc/${ro.boot.bootdevice}
+    symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+    mkdir /mnt/vendor 0775 shell system
+    mkdir /persist 0771 root system
+    mount ext4 /dev/block/bootdevice/by-name/persist /persist nosuid nodev barrier=1
+    symlink /persist /mnt/vendor/persist
+    mkdir /data/vendor 0770 system system
+    mkdir /data/vendor/tzstorage 0770 system system
+    mkdir /data/vendor/qwes 0755 system system
+    chown system drmrpc /dev/smcinvoke
+    chmod 0660 /dev/smcinvoke
+    chown system drmrpc /dev/qseecom
+    chmod 0660 /dev/qseecom
+    chown system drmrpc /dev/qce
+    chmod 0660 /dev/qce
+    chown system system /dev/st54spi_gpio
+    chmod 0660 /dev/st54spi_gpio
+
+on property:twrp.modules.loaded=true
+    start songyuan-touch-init
+
+service songyuan-touch-init /system/bin/sh /system/bin/songyuan-touch-init.sh
+    class core
+    disabled
+    oneshot
+    user root
+    group root system input
+    seclabel u:r:recovery:s0
+
+service recovery.songyuan-crypto-timeout /system/bin/sh -c "sleep 30; setprop ctl.start odm.prepdecrypt"
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
