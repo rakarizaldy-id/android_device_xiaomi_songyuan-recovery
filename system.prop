@@ -1,0 +1,17 @@
+ro.product.device=songyuan
+ro.product.name=songyuan_global
+ro.product.brand=POCO
+ro.product.model=POCO F9 Ultra
+ro.product.manufacturer=Xiaomi
+ro.board.platform=canoe
+ro.hardware.chipname=SM8850
+ro.sf.lcd_density=480
+
+ro.adb.secure=0
+ro.boot.dynamic_partitions=true
+persist.sys.isUsbOtgEnabled=true
+
+vendor.gatekeeper.disable_spu=true
+vendor.gatekeeper.is_security_level_spu=0
+
+vendor.usb.configfs=1
