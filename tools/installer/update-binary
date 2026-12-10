@@ -1,0 +1,103 @@
+#!/sbin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Flashable YARP Recovery installer for POCO F9 Ultra (songyuan).
+# Flashes the dedicated header-v4 ramdisk-only recovery image without touching
+# the installed ROM's boot, init_boot, or vendor_boot partitions.
+
+export PATH="/sbin:/system/bin:/vendor/bin:$PATH"
+OUTFD="$2"
+ZIPFILE="$3"
+
+ui_print() {
+    if [ -n "$OUTFD" ] && [ -e "/proc/self/fd/$OUTFD" ]; then
+        printf 'ui_print %s\nui_print\n' "$1" > "/proc/self/fd/$OUTFD"
+    else
+        printf '%s\n' "$1"
+    fi
+}
+
+abort() {
+    ui_print "! ERROR: $1"
+    rm -rf "$WORK" 2>/dev/null
+    exit 1
+}
+
+WORK="/tmp/yarp-songyuan-installer"
+rm -rf "$WORK"
+mkdir -p "$WORK" || abort "Failed to create working directory $WORK"
+
+ui_print "========================================="
+ui_print "  YARP Recovery Installer (twrp-16.0)"
+ui_print "  POCO F9 Ultra (songyuan / SM8850)"
+ui_print "========================================="
+
+ARCH="$(uname -m 2>/dev/null)"
+[ "$ARCH" = "aarch64" ] || abort "Unsupported architecture: $ARCH (expected aarch64)"
+
+# Detect dedicated recovery partition layout (single or A/B slotted)
+TARGETS=""
+if [ -e /dev/block/by-name/recovery ]; then
+    TARGETS="/dev/block/by-name/recovery"
+elif [ -e /dev/block/bootdevice/by-name/recovery ]; then
+    TARGETS="/dev/block/bootdevice/by-name/recovery"
+else
+    for slot in _a _b; do
+        if [ -e "/dev/block/by-name/recovery${slot}" ]; then
+            TARGETS="${TARGETS} /dev/block/by-name/recovery${slot}"
+        elif [ -e "/dev/block/bootdevice/by-name/recovery${slot}" ]; then
+            TARGETS="${TARGETS} /dev/block/bootdevice/by-name/recovery${slot}"
+        fi
+    done
+fi
+TARGETS="$(printf '%s' "$TARGETS" | sed 's/^ *//')"
+[ -n "$TARGETS" ] || abort "Could not locate recovery block device"
+
+ui_print "- Extracting recovery.img..."
+unzip -o "$ZIPFILE" "recovery.img" -d "$WORK" >/dev/null 2>&1 \
+    || abort "Failed to unzip recovery.img"
+
+IMG="$WORK/recovery.img"
+[ -s "$IMG" ] || abort "Missing or empty recovery.img"
+
+MAGIC="$(dd if="$IMG" bs=8 count=1 2>/dev/null)"
+[ "$MAGIC" = "ANDROID!" ] || abort "Invalid Android boot header magic in recovery.img"
+
+IMG_SZ="$(wc -c < "$IMG" | tr -dc '0-9')"
+[ -n "$IMG_SZ" ] && [ "$IMG_SZ" -gt 0 ] || abort "Could not determine recovery.img size"
+
+FLASHED=0
+for DEV in $TARGETS; do
+    [ -e "$DEV" ] || continue
+    LABEL="$(basename "$DEV")"
+
+    PART_SZ="$(blockdev --getsize64 "$DEV" 2>/dev/null | tr -dc '0-9')"
+    if [ -n "$PART_SZ" ] && [ "$IMG_SZ" -gt "$PART_SZ" ]; then
+        abort "recovery.img ($IMG_SZ bytes) exceeds $LABEL ($PART_SZ bytes)"
+    fi
+
+    # Save one-time backup of previous recovery if internal storage is mounted
+    if [ -d /data/media/0 ] && [ -w /data/media/0 ]; then
+        BK_DIR="/data/media/0/YARP_backup"
+        mkdir -p "$BK_DIR" 2>/dev/null
+        if [ ! -f "$BK_DIR/pre_yarp_${LABEL}.img" ]; then
+            dd if="$DEV" of="$BK_DIR/pre_yarp_${LABEL}.img" bs=1048576 2>/dev/null && \
+                ui_print "  Saved backup: /sdcard/YARP_backup/pre_yarp_${LABEL}.img"
+        fi
+    fi
+
+    ui_print "- Flashing $LABEL (${IMG_SZ} bytes)..."
+    dd if="$IMG" of="$DEV" bs=1048576 conv=fsync 2>/dev/null \
+        || dd if="$IMG" of="$DEV" bs=1048576 2>/dev/null \
+        || abort "Failed to write $DEV"
+    sync
+    FLASHED=$((FLASHED + 1))
+done
+
+[ "$FLASHED" -gt 0 ] || abort "No recovery partition was flashed"
+
+rm -rf "$WORK"
+ui_print "========================================="
+ui_print "  Done! Flashed $FLASHED recovery partition(s)."
+ui_print "  Reboot to recovery to use YARP."
+ui_print "========================================="
+exit 0
