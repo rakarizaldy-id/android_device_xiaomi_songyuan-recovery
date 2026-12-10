@@ -1,0 +1,7 @@
+service vendor.secure_element /vendor/bin/hw/android.hardware.secure_element-service.qti
+    class early_hal
+    disabled
+    user system
+    group nfc system drmrpc
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib64/hw:/odm/lib64:/system/lib64:/sbin
+    seclabel u:r:recovery:s0
