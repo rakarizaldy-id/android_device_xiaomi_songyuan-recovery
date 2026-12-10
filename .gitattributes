@@ -1,0 +1,35 @@
+# Enforce Unix LF endings for all source, config, and script files
+* text=auto eol=lf
+
+*.mk text eol=lf
+*.bp text eol=lf
+*.rc text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+tools/installer/update-binary text eol=lf
+tools/installer/updater-script text eol=lf
+*.fstab text eol=lf
+*.flags text eol=lf
+*.prop text eol=lf
+*.xml text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.patch text eol=lf
+*.md text eol=lf
+
+# Prebuilt binaries, firmware, TAs, and kernel modules
+*.so binary
+*.ko binary
+*.bin binary
+*.b0* binary
+*.mdt binary
+*.img binary
+*.lz4 binary
+prebuilt/kernel binary
+prebuilt/vendor/bin/* binary
+prebuilt/vendor/bin/hw/* binary
+prebuilt/odm/bin/hw/* binary
+recovery/root/odm/bin/hw/* binary
